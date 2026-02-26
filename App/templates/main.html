@@ -1,0 +1,90 @@
+<!-- main.html — top navigation bar for the music player -->
+<nav class="topnav">
+  <div class="topnav-inner">
+    <a href="/" class="topnav-brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 18V5l12-2v13"/>
+        <circle cx="6" cy="18" r="3"/>
+        <circle cx="18" cy="16" r="3"/>
+      </svg>
+      <span>Kru_Music_Player</span>
+    </a>
+    <div class="topnav-links">
+      <!-- <a href="/" class="topnav-link active">Now Playing</a> -->
+      <!-- <a href="#" class="topnav-link">Library</a>
+      <a href="#" class="topnav-link">Browse</a> -->
+    </div>
+  </div>
+</nav>
+
+<style>
+  .topnav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(10, 10, 20, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border, #252540);
+  }
+
+  .topnav-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1.5rem;
+  }
+
+  .topnav-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    color: var(--text, #e8e8f0);
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+  }
+
+  .topnav-brand svg {
+    color: var(--primary, #22d3ee);
+  }
+
+  .topnav-links {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .topnav-link {
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 0.4rem 0.85rem;
+    border-radius: 999px;
+    color: var(--text-dim, #7a7a9a);
+    transition: color 0.2s, background 0.2s;
+  }
+
+  .topnav-link:hover {
+    color: var(--text, #e8e8f0);
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .topnav-link.active {
+    color: var(--primary, #22d3ee);
+    background: rgba(34, 211, 238, 0.1);
+  }
+
+  @media (max-width: 480px) {
+    .topnav-links {
+      gap: 0;
+    }
+    .topnav-link {
+      font-size: 0.72rem;
+      padding: 0.35rem 0.6rem;
+    }
+  }
+</style>

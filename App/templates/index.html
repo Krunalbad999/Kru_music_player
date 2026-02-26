@@ -1,0 +1,532 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kru_music player</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Reset & Base ────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0a0a14;
+      --surface:   #12121f;
+      --surface-2: #1a1a2e;
+      --border:    #252540;
+      --text:      #e8e8f0;
+      --text-dim:  #7a7a9a;
+      --primary:   #22d3ee;
+      --primary-dim: rgba(34,211,238,.15);
+      --glow:      rgba(34,211,238,.35);
+      --radius:    12px;
+    }
+
+    html { font-size: 16px; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Layout Shell ────────────────────────────── */
+    .app-wrapper {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    @media (min-width: 768px) {
+      .app-wrapper {
+        flex-direction: row;
+      }
+    }
+
+    /* ── Left: Player Panel ──────────────────────── */
+    .player-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .player-panel::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 30%, var(--primary-dim) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ── Cover Art ────────────────────────────────── */
+    .cover {
+      position: relative;
+      width: 260px;
+      height: 260px;
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,.6), 0 0 40px var(--glow);
+      flex-shrink: 0;
+      z-index: 1;
+    }
+
+    .cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    @media (min-width: 768px) {
+      .cover { width: 300px; height: 300px; }
+    }
+
+    /* ── Track Info ───────────────────────────────── */
+    .titre {
+      text-align: center;
+      margin-top: 1.5rem;
+      z-index: 1;
+    }
+
+    .titre h3 {
+      font-size: 0.8rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--primary);
+      margin-bottom: 0.35rem;
+    }
+
+    .titre h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    /* ── Waveform Canvas ─────────────────────────── */
+    .wave-container {
+      width: 100%;
+      max-width: 360px;
+      height: 80px;
+      margin: 1.5rem auto 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    #waveCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* ── Navigation ───────────────────────────────── */
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2.5rem;
+      margin-top: 1.25rem;
+      z-index: 1;
+    }
+
+    .nav-controls a {
+      color: var(--text-dim);
+      text-decoration: none;
+      transition: color .2s, transform .2s;
+      font-size: 1.2rem;
+    }
+
+    .nav-controls a:hover {
+      color: var(--primary);
+      transform: scale(1.15);
+    }
+
+    /* ── Audio / Player Bar ───────────────────────── */
+    .lecteur {
+      width: 100%;
+      max-width: 380px;
+      margin-top: 1rem;
+      z-index: 1;
+    }
+
+    .lecteur audio {
+      width: 100%;
+      height: 42px;
+      border-radius: 999px;
+      outline: none;
+    }
+
+    /* Chrome / Edge audio tint */
+    .lecteur audio::-webkit-media-controls-panel {
+      background: var(--surface-2);
+    }
+
+    /* ── Right: Lyrics Panel ─────────────────────── */
+    .right-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      max-height: 50vh;
+      overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+      .right-section {
+        border-top: none;
+        border-left: 1px solid var(--border);
+        max-height: none;
+        height: 100vh;
+        position: sticky;
+        top: 0;
+      }
+    }
+
+    .lyrics-header {
+      padding: 1.25rem 1.5rem;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--primary);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .lyrics-container {
+      flex: 1;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      padding: 2rem 1.5rem;
+    }
+
+    /* scrollbar */
+    .lyrics-container::-webkit-scrollbar { width: 4px; }
+    .lyrics-container::-webkit-scrollbar-track { background: transparent; }
+    .lyrics-container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .lyrics .lyric-line {
+      font-size: 1.1rem;
+      line-height: 1.8;
+      color: var(--text-dim);
+      padding: 0.35rem 0.75rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all .35s cubic-bezier(.4,0,.2,1);
+    }
+
+    .lyrics .lyric-line:hover {
+      background: var(--primary-dim);
+      color: var(--text);
+    }
+
+    .lyrics .lyric-line.active {
+      color: var(--text);
+      font-size: 1.25rem;
+      font-weight: 600;
+      background: var(--primary-dim);
+      position: relative;
+    }
+
+    .lyrics .lyric-line.active::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 60%;
+      background: var(--primary);
+      border-radius: 3px;
+      box-shadow: 0 0 8px var(--glow);
+    }
+
+    .lyrics .lyric-line.past {
+      color: var(--text);
+      opacity: .5;
+    }
+
+    /* ── Spacers for scroll centering ────────────── */
+    .lyrics-spacer {
+      height: 40vh;
+    }
+  </style>
+</head>
+
+<body>
+  {% include 'main.html' %}
+
+  <div class="app-wrapper">
+    {% for item in page_obj %}
+
+    <!-- ─── LEFT: Player ─────────────────────────── -->
+    <div class="player-panel">
+      <div class="cover">
+        <img alt="{{ item.title }} cover" src="{{ item.image.url }}" />
+      </div>
+
+      <div class="titre">
+        <h3>{{ item.artist }}</h3>
+        <h1>{{ item.title }}</h1>
+      </div>
+
+      <!-- Waveform visualizer -->
+      <div class="wave-container">
+        <canvas id="waveCanvas"></canvas>
+      </div>
+
+      <!-- Prev / Next -->
+      <div class="nav-controls">
+        <a href="{% if page_obj.has_previous %}?page={{ page_obj.previous_page_number }}{% endif %}" aria-label="Previous track">
+          <i class="fa-solid fa-backward-step"></i>
+        </a>
+        <a href="{% if page_obj.has_next %}?page={{ page_obj.next_page_number }}{% endif %}" aria-label="Next track">
+          <i class="fa-solid fa-forward-step"></i>
+        </a>
+      </div>
+
+      <div class="lecteur">
+        <audio class="fc-media" id="fc-media" controls>
+          <source src="{% if item.audio_file %}{{ item.audio_file.url }}{% else %}{{ item.audio_link }}{% endif %}" type="audio/mp3" />
+        </audio>
+      </div>
+    </div>
+
+    <!-- ─── RIGHT: Lyrics ────────────────────────── -->
+    <div class="right-section">
+      <div class="lyrics-header">Lyrics</div>
+      <div class="lyrics-container" id="lyrics-scroll">
+        <div class="lyrics-spacer"></div>
+        <div class="lyrics" id="song-lyrics" data-lyrics="{{ item.lyrics }}"></div>
+        <div class="lyrics-spacer"></div>
+      </div>
+    </div>
+
+    {% endfor %}
+  </div>
+
+  <!-- ─── Scripts ────────────────────────────────── -->
+  <script src="{% static 'assets/js/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'assets/js/main.js' %}"></script>
+  <script src="{% static 'assets/js/mainnav.js' %}"></script>
+  <script src="{% static 'assets/js/bootnavbar.js' %}"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const audio = document.getElementById('fc-media');
+      const lyricsEl = document.getElementById('song-lyrics');
+      const scrollContainer = document.getElementById('lyrics-scroll');
+      const canvas = document.getElementById('waveCanvas');
+
+      if (!audio || !lyricsEl) return;
+
+      /* ── Parse lyrics JSON ──────────────────────── */
+      let lyricsData = [];
+      try {
+        lyricsData = JSON.parse(lyricsEl.getAttribute('data-lyrics'));
+      } catch (e) {
+        lyricsEl.innerHTML = '<p class="lyric-line" style="color:var(--text-dim)">No lyrics available</p>';
+      }
+
+      /* ── Render lyric lines ─────────────────────── */
+      lyricsData.forEach(function (item, idx) {
+        const div = document.createElement('div');
+        div.className = 'lyric-line';
+        div.textContent = item.lyrics;
+        div.dataset.index = idx;
+        div.addEventListener('click', function () {
+          audio.currentTime = timeToSeconds(item.time);
+          audio.play();
+        });
+        lyricsEl.appendChild(div);
+      });
+
+      const lyricLines = lyricsEl.querySelectorAll('.lyric-line');
+      let currentLyricIndex = -1;
+
+      /* ── Time sync ──────────────────────────────── */
+      audio.addEventListener('timeupdate', function () {
+        const t = audio.currentTime;
+        let newIndex = -1;
+
+        for (let i = lyricsData.length - 1; i >= 0; i--) {
+          if (t >= timeToSeconds(lyricsData[i].time)) {
+            newIndex = i;
+            break;
+          }
+        }
+
+        if (newIndex !== currentLyricIndex) {
+          currentLyricIndex = newIndex;
+
+          lyricLines.forEach(function (el, i) {
+            el.classList.remove('active', 'past');
+            if (i === currentLyricIndex) {
+              el.classList.add('active');
+            } else if (i < currentLyricIndex) {
+              el.classList.add('past');
+            }
+          });
+
+          /* auto-scroll active line to center */
+          if (currentLyricIndex >= 0 && lyricLines[currentLyricIndex]) {
+            lyricLines[currentLyricIndex].scrollIntoView({
+              behavior: 'smooth',
+              block: 'center'
+            });
+          }
+        }
+      });
+
+      function timeToSeconds(time) {
+        var parts = time.split(':').map(parseFloat);
+        return parts[0] * 60 + parts[1];
+      }
+
+      /* ── Waveform Visualizer ────────────────────── */
+      if (!canvas) return;
+      var ctx = canvas.getContext('2d');
+      var audioCtx = null;
+      var analyser = null;
+      var source = null;
+      var dataArray = null;
+      var animId = null;
+      var connected = false;
+
+      function initAudio() {
+        if (connected) return;
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 128;
+        source = audioCtx.createMediaElementSource(audio);
+        source.connect(analyser);
+        analyser.connect(audioCtx.destination);
+        dataArray = new Uint8Array(analyser.frequencyBinCount);
+        connected = true;
+      }
+
+      function resizeCanvas() {
+        canvas.width = canvas.offsetWidth * (window.devicePixelRatio || 1);
+        canvas.height = canvas.offsetHeight * (window.devicePixelRatio || 1);
+      }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      /* idle wave when paused */
+      function drawIdle(time) {
+        var w = canvas.width, h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        var barCount = 48;
+        var gap = 3 * (window.devicePixelRatio || 1);
+        var barW = (w - gap * (barCount - 1)) / barCount;
+
+        for (var i = 0; i < barCount; i++) {
+          var norm = i / barCount;
+          var wave = Math.sin(norm * Math.PI * 3 + time * 0.002) * 0.3 + 0.15;
+          var barH = wave * h * 0.5;
+          var x = i * (barW + gap);
+
+          /* gradient per bar */
+          var grad = ctx.createLinearGradient(0, h / 2 - barH, 0, h / 2 + barH);
+          grad.addColorStop(0, 'rgba(34,211,238,0.25)');
+          grad.addColorStop(0.5, 'rgba(34,211,238,0.08)');
+          grad.addColorStop(1, 'rgba(34,211,238,0.25)');
+          ctx.fillStyle = grad;
+
+          /* top bar */
+          roundRect(ctx, x, h / 2 - barH, barW, barH, barW / 2);
+          /* mirror */
+          roundRect(ctx, x, h / 2, barW, barH * 0.5, barW / 2);
+        }
+        animId = requestAnimationFrame(function (t) { drawIdle(t); });
+      }
+
+      /* active wave from analyser */
+      function drawActive() {
+        if (!analyser) return;
+        analyser.getByteFrequencyData(dataArray);
+
+        var w = canvas.width, h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        var barCount = dataArray.length;
+        var gap = 3 * (window.devicePixelRatio || 1);
+        var barW = (w - gap * (barCount - 1)) / barCount;
+
+        for (var i = 0; i < barCount; i++) {
+          var value = dataArray[i] / 255;
+          var barH = Math.max(value * h * 0.45, 2);
+          var x = i * (barW + gap);
+
+          var grad = ctx.createLinearGradient(0, h / 2 - barH, 0, h / 2 + barH);
+          grad.addColorStop(0, 'rgba(34,211,238,0.9)');
+          grad.addColorStop(0.5, 'rgba(34,211,238,0.4)');
+          grad.addColorStop(1, 'rgba(34,211,238,0.9)');
+          ctx.fillStyle = grad;
+
+          /* top bar */
+          roundRect(ctx, x, h / 2 - barH, barW, barH, barW / 2);
+          /* mirror (faded) */
+          ctx.globalAlpha = 0.3;
+          roundRect(ctx, x, h / 2 + 2, barW, barH * 0.4, barW / 2);
+          ctx.globalAlpha = 1;
+        }
+        animId = requestAnimationFrame(drawActive);
+      }
+
+      function roundRect(c, x, y, w, h, r) {
+        if (w < 1 || h < 1) return;
+        r = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.lineTo(x + w - r, y);
+        c.quadraticCurveTo(x + w, y, x + w, y + r);
+        c.lineTo(x + w, y + h - r);
+        c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        c.lineTo(x + r, y + h);
+        c.quadraticCurveTo(x, y + h, x, y + h - r);
+        c.lineTo(x, y + r);
+        c.quadraticCurveTo(x, y, x + r, y);
+        c.closePath();
+        c.fill();
+      }
+
+      audio.addEventListener('play', function () {
+        initAudio();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        cancelAnimationFrame(animId);
+        drawActive();
+      });
+
+      audio.addEventListener('pause', function () {
+        cancelAnimationFrame(animId);
+        drawIdle(performance.now());
+      });
+
+      audio.addEventListener('ended', function () {
+        cancelAnimationFrame(animId);
+        drawIdle(performance.now());
+      });
+
+      /* start idle animation */
+      drawIdle(performance.now());
+    });
+  </script>
+</body>
+</html>
